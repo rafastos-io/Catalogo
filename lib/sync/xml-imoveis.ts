@@ -401,7 +401,11 @@ export async function syncImoveisFromXML(_useCache = false, budgetMs = 600_000):
       if (!dbMap.has(code)) return true; // novo
       const xmlDate = (r.ultima_atualizacao as string | null) ?? null;
       if (!xmlDate) return true; // sem data no XML → reescreve
-      return dbMap.get(code) !== xmlDate; // mudou?
+      const dbDate = dbMap.get(code) ?? null;
+      // Nunca regride: se o banco já tem dado mais novo que o XML (ex.: carga
+      // manual pela API da Kenlo enquanto o XML do Gaia ficou congelado), mantém.
+      if (dbDate && dbDate > xmlDate) return false;
+      return dbDate !== xmlDate; // mudou?
     });
     console.info(`[xml-sync] Incremental: ${toUpsert.length} de ${totalXML} a sincronizar`);
   } else {
@@ -434,10 +438,17 @@ export async function syncImoveisFromXML(_useCache = false, budgetMs = 600_000):
   // seguro mesmo se o sync foi interrompido no meio.
   if (totalXML > 0 && existingRows.length > 0) {
     const xmlCodes = new Set(records.map((r) => String(r.codigo).toUpperCase()));
+    // Data mais recente do XML. Imóvel com data no banco posterior a ela veio de
+    // fonte mais nova que este XML — a ausência dele aqui não prova que saiu do ar.
+    const xmlMaxDate = records.reduce<string>((max, r) => {
+      const d = (r.ultima_atualizacao as string | null) ?? '';
+      return d > max ? d : max;
+    }, '');
     const toDeactivate = existingRows.filter(
       (r) =>
         !xmlCodes.has(String(r.codigo).toUpperCase()) &&
-        String(r.status_anuncio ?? '').toLowerCase() !== 'inativo',
+        String(r.status_anuncio ?? '').toLowerCase() !== 'inativo' &&
+        !(xmlMaxDate && (r.ultima_atualizacao ?? '') > xmlMaxDate),
     );
 
     if (toDeactivate.length > 0) {
