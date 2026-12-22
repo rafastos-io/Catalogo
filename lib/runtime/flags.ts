@@ -24,3 +24,13 @@ export function capasFormato(): string {
   const v = process.env.CAPAS_FORMATO?.trim();
   return v || '1080x1080';
 }
+
+/**
+ * De onde vêm os imóveis: `kenlo` (Open API, padrão quando há KENLO_API_KEY)
+ * ou `xml` (feed do Gaia, legado). FONTE_IMOVEIS força uma das duas.
+ */
+export function fonteImoveis(): 'kenlo' | 'xml' {
+  const v = (process.env.FONTE_IMOVEIS ?? '').trim().toLowerCase();
+  if (v === 'kenlo' || v === 'xml') return v;
+  return process.env.KENLO_API_KEY?.trim() ? 'kenlo' : 'xml';
+}

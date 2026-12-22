@@ -1,8 +1,9 @@
 import { mkdirSync } from 'fs';
 import { syncImoveisFromXML } from '../sync/xml-imoveis.js';
+import { syncImoveisFromKenlo } from '../sync/kenlo-api.js';
 import { gerarCapasImoveis } from '../capas/gerar-capas.js';
 import { gerarFeedFacebook } from '../facebook/gerar-feed.js';
-import { capasConcurrency, capasFormato, feedOutDir } from '../runtime/flags.js';
+import { capasConcurrency, capasFormato, feedOutDir, fonteImoveis } from '../runtime/flags.js';
 import { getStatus, isCancelRequested, clearCancel, isPipelineRunning, markEnd, markStart, setPipelineRunning, type JobName } from './status.js';
 export { isPipelineRunning, requestCancel } from './status.js';
 
@@ -108,8 +109,17 @@ export async function runFeed(): Promise<void> {
 async function runSync(): Promise<void> {
   markStart('sync');
   try {
-    const r = await syncImoveisFromXML(false, 0);
-    const detail = `synced=${r.synced} inativos=${r.deactivated} erros=${r.errors} pulados=${r.skipped}`;
+    const fonte = fonteImoveis();
+    let r: { synced: number; errors: number; skipped: number; deactivated: number };
+    let extra = '';
+    if (fonte === 'kenlo') {
+      const k = await syncImoveisFromKenlo();
+      r = k;
+      extra = ` chamadas=${k.chamadas}${k.completo ? '' : ' PARCIAL'}`;
+    } else {
+      r = await syncImoveisFromXML(false, 0);
+    }
+    const detail = `fonte=${fonte} synced=${r.synced} inativos=${r.deactivated} erros=${r.errors} pulados=${r.skipped}${extra}`;
     const total = r.synced + r.errors;
     const errorRate = total > 0 ? r.errors / total : 0;
     if (errorRate > 0.05) {

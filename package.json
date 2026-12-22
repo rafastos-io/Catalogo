@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --expose-gc --max-old-space-size=512 node_modules/.bin/tsx scripts/server.ts",
     "sync:imoveis": "tsx scripts/sync-imoveis.ts",
+    "sync:kenlo": "tsx scripts/sync-kenlo.ts",
     "feed:facebook": "tsx scripts/gerar-feed-facebook.ts",
     "capas:imoveis": "tsx scripts/gerar-capas-imoveis.ts",
     "capas:preview": "tsx scripts/preview-capa-dev.ts",
