@@ -214,6 +214,22 @@ function beneficios(cols: Record<string, unknown>, feats: Set<string>, atual = '
   return BENEF.filter(([col]) => tem(col)).map(([, label]) => label).join(', ') || null;
 }
 
+const COMISSAO_CAPTADOR = 1;
+
+/** Campos do índice do CRM (`/v2/properties`) que o anúncio não traz. Conferido em 22/12: 252/252 iguais ao XML. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function camposCrm(h: Record<string, any>): Record<string, InValue> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const brokers: Array<Record<string, any>> = Array.isArray(h.brokers) ? h.brokers : [];
+  const captador = brokers.find((b) => Number(b.brokerComissionTypeId) === COMISSAO_CAPTADOR) ?? brokers[0];
+  const campos: Record<string, InValue> = {};
+  if (captador?.brokerName) campos.corretor_nome = String(captador.brokerName);
+  if (h.occupancy) campos.ocupacao = String(h.occupancy);
+  if (h.faceName) campos.face_imovel = String(h.faceName);
+  if (typeof h.exclusivity === 'boolean') campos.exclusividade = h.exclusivity ? 'Sim' : 'Não';
+  return campos;
+}
+
 // ── Marca d'água ────────────────────────────────────────────────────────────
 
 const CHAVE_MARCA = 'kenlo_listings_ate';
@@ -251,7 +267,8 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
   try {
     const marca = await lerMarca(db);
     const desdeMs = (marca ? Date.parse(marca) : Date.now() - JANELA_INICIAL_MS) - MARGEM_MS;
-    const desdeData = dataBRT(new Date(desdeMs - 86400_000).toISOString())!; // properties: só data → 1 dia de folga
+    // properties: só data → 1 dia de folga. KENLO_CRM_DESDE força uma data (backfill manual).
+    const desdeData = process.env.KENLO_CRM_DESDE?.trim() || dataBRT(new Date(desdeMs - 86400_000).toISOString())!;
     console.info(`[kenlo-sync] Marca: ${marca ?? '(nenhuma)'} → lendo desde ${new Date(desdeMs).toISOString()}`);
 
     let completo = true;
@@ -283,6 +300,8 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
     // 2) Imóveis do CRM alterados → quem saiu do ar
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fora = new Map<string, { status: number; vendido: boolean }>();
+    // Campos que só o CRM tem (o anúncio não traz): corretor captador, ocupação, face, exclusividade.
+    const crm = new Map<string, Record<string, InValue>>();
     try {
       for (let page = 1, total = 1; page <= total; page++) {
         const body = await api.get(`/v2/properties?updatedAfter=${desdeData}&pageSize=100&page=${page}`);
@@ -294,6 +313,8 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
           const statusId = Number(h.statusId);
           if (statusId !== STATUS_ATIVO || h.publishedOnSite !== true) {
             fora.set(code, { status: statusId, vendido: STATUS_VENDIDO_LOCADO.has(statusId) });
+          } else {
+            crm.set(code, camposCrm(h));
           }
         }
       }
@@ -305,7 +326,7 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
 
     // 3) Monta as escritas
     const codes = listings.map((l) => String(l.propertyCode ?? '').trim().toUpperCase()).filter(Boolean);
-    const todos = [...new Set([...codes, ...fora.keys()])];
+    const todos = [...new Set([...codes, ...fora.keys(), ...crm.keys()])];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const atuais = new Map<string, Record<string, any>>();
     for (let i = 0; i < todos.length; i += 200) {
@@ -326,6 +347,7 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
       vistos.add(code);
       if (fora.has(code) || (l.purposes ?? []).includes('FOR_NONE')) { ignorados++; continue; }
       const m = mapearListing(l);
+      Object.assign(m.row, crm.get(code) ?? {});
       const atual = atuais.get(code);
       if (atual) {
         const upd: Record<string, InValue> = {};
@@ -359,6 +381,20 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
         });
         novos++;
       }
+    }
+
+    // Imóveis ativos que mudaram só no CRM (sem mexer no anúncio): atualiza os campos do CRM.
+    for (const [code, campos] of crm) {
+      if (vistos.has(code)) continue;
+      const atual = atuais.get(code);
+      if (!atual || String(atual.status_anuncio ?? '') !== 'Ativo') continue;
+      const upd: Record<string, InValue> = {};
+      for (const [k, val] of Object.entries(campos)) if (!equivalente(atual[k], val)) upd[k] = val;
+      if (Object.keys(upd).length === 0) continue;
+      upd.updated_at = nowIso;
+      const cols = Object.keys(upd);
+      stmts.push({ sql: `UPDATE imoveis SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE codigo = ?`, args: [...cols.map((c) => upd[c]), code] });
+      alterados++;
     }
 
     let desativados = 0;

@@ -461,10 +461,17 @@ BRT). **Só GET na Kenlo.**
 - Variáveis (Coolify): `KENLO_API_KEY`, `KENLO_USER_INFO`, `KENLO_AGENCY_ID` (61766),
   `KENLO_API_BASE` (opcional).
 
-**Não cobre (ainda):**
-- Imóvel **apagado** do CRM (não só cancelado) — não aparece em nenhuma das leituras.
-- Corretor (`corretor_*`): o período de teste omite dados pessoais; imóveis novos entram sem
-  corretor. Campos que só o XML tinha (padrão, ocupação, ano de construção, salas…) ficam
-  vazios nos novos e preservados nos antigos.
-- **Fim do período de teste (10/01/2027):** a chave passa a ser recusada (401/403), a etapa
-  `sync` falha e o pipeline para antes das capas — o feed continua servindo o último CSV.
+- Do CRM (`/v2/properties`) também vêm campos que o anúncio não traz: **corretor captador**
+  (`brokers` com `brokerComissionTypeId=1`), ocupação, face e exclusividade — conferido em
+  22/12: captador igual ao XML em 252/252. `KENLO_CRM_DESDE=AAAA-MM-DD` força a janela do CRM
+  (backfill manual).
+
+**Não cobre:**
+- Imóvel **apagado** do CRM (não só cancelado): decisão de 22/12 — não interessa ao
+  Catálogo; só imóveis com situação no CRM contam.
+- E-mail/telefone do corretor: omitidos no período de teste (vêm no K2).
+- Padrão do imóvel, padrão de localização, ano de construção e salas: a API só aceita esses
+  campos na **escrita**; a leitura (anúncio e índice do CRM) não devolve. Ficam como o XML
+  deixou nos antigos e vazios nos novos.
+- **Fim do período de teste (10/01/2027):** a Grupo Urban vai para o K2. Se a chave mudar,
+  trocar `KENLO_API_KEY` no Coolify.
