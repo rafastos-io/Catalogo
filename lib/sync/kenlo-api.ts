@@ -216,7 +216,7 @@ function beneficios(cols: Record<string, unknown>, feats: Set<string>, atual = '
 
 const COMISSAO_CAPTADOR = 1;
 
-/** Campos do índice do CRM (`/v2/properties`) que o anúncio não traz. Conferido em 22/12: 252/252 iguais ao XML. */
+/** Campos do índice do CRM (`/v2/properties`) que o anúncio não traz (inclui a filial real em `officeName`). Conferido em 22/12: 252/252 iguais ao XML. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function camposCrm(h: Record<string, any>): Record<string, InValue> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -224,6 +224,7 @@ function camposCrm(h: Record<string, any>): Record<string, InValue> {
   const captador = brokers.find((b) => Number(b.brokerComissionTypeId) === COMISSAO_CAPTADOR) ?? brokers[0];
   const campos: Record<string, InValue> = {};
   if (captador?.brokerName) campos.corretor_nome = String(captador.brokerName);
+  if (h.officeName) campos.filial = String(h.officeName).trim(); // filial real (o XML mandava tudo como Áquila)
   if (h.occupancy) campos.ocupacao = String(h.occupancy);
   if (h.faceName) campos.face_imovel = String(h.faceName);
   if (typeof h.exclusivity === 'boolean') campos.exclusividade = h.exclusivity ? 'Sim' : 'Não';
@@ -366,7 +367,7 @@ export async function syncImoveisFromKenlo(): Promise<SyncResult & { chamadas: n
         const [tipo, subtipo, finalidade] = m.tipo ?? [null, null, null];
         if (!m.tipo) console.warn(`[kenlo-sync] ${code}: tipo sem mapeamento (${l.details?.usageType}/${l.details?.propertyType})`);
         const row: Record<string, InValue> = {
-          codigo: code, filial: 'Áquila By: GRUPO URBAN', tipo_imovel: tipo, subtipo_imovel: subtipo, finalidade,
+          codigo: code, filial: null, tipo_imovel: tipo, subtipo_imovel: subtipo, finalidade,
           categoria_imovel: 'Padrão', url_portal: `http://www.urbangrupo.com.br/imovel-detalhes.aspx?ref=${code}`,
           pais: 'Brasil', bairro_oficial: m.row.bairro, status_anuncio: 'Ativo', vendido_alugado: 0, tipo_oferta: '1',
           exclusividade: 'Não', criacao: dataBRT(l.details?.createAt), data_atualizacao_imovel: m.row.ultima_atualizacao,

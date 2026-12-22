@@ -462,7 +462,9 @@ BRT). **Só GET na Kenlo.**
   `KENLO_API_BASE` (opcional).
 
 - Do CRM (`/v2/properties`) também vêm campos que o anúncio não traz: **corretor captador**
-  (`brokers` com `brokerComissionTypeId=1`), ocupação, face e exclusividade — conferido em
+  (`brokers` com `brokerComissionTypeId=1`), **filial real** (`officeName`, vai para `agent_company`
+  no feed; desde 22/12, só em imóveis novos/alterados — os antigos seguem "Áquila" do XML),
+  ocupação, face e exclusividade — conferido em
   22/12: captador igual ao XML em 252/252. `KENLO_CRM_DESDE=AAAA-MM-DD` força a janela do CRM
   (backfill manual).
 
