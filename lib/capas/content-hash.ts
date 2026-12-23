@@ -10,7 +10,7 @@ import { createHash } from 'crypto';
 import type { ImovelDados } from './token-renderer.js';
 
 /**
- * Campos que afetam a capa visualmente (template imovel-estatico-03).
+ * Campos que afetam a capa visualmente (qualquer template de capa).
  * Se qualquer um mudar, a capa regenerada sera visualmente diferente.
  */
 function serializeImovelForHash(im: ImovelDados): string {

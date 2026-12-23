@@ -1,0 +1,8 @@
+{
+  "slug": "ct02-rodape-editorial",
+  "name": "CT-02 Rodapé editorial",
+  "description": "Foto cheia, logo Grupo Urban no topo e rodapé com tipo/negócio, bairro em uma linha, preço, ficha e código. Fonte editável em fonte/; html.html é gerado por scripts/montar-template-ct02.ts.",
+  "input_type": "imovel",
+  "formats": ["1080x1080"],
+  "is_active": true
+}

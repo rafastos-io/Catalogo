@@ -1,0 +1,27 @@
+/* CT-02 Rodapé editorial · 1080 × 1080 */
+@font-face { font-family:'Urbanist'; font-weight:600; src:url('fontes/urbanist-600.woff2') format('woff2'); }
+@font-face { font-family:'Montserrat'; font-weight:500; src:url('fontes/montserrat-500.woff2') format('woff2'); }
+
+html, body { margin:0; padding:0; }
+.arte, .arte * { box-sizing:border-box; }
+.arte { position:relative; overflow:hidden; width:1080px; height:1080px; background:#222223; color:#fff; font-family:'Montserrat',sans-serif; font-weight:500; }
+.arte .foto { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.arte .veu-topo { position:absolute; left:0; right:0; top:0; height:220px; background:linear-gradient(180deg, rgba(34,34,35,.5), rgba(34,34,35,0)); }
+.arte .veu-base { position:absolute; left:0; right:0; top:38%; bottom:0; background:linear-gradient(0deg, rgba(34,34,35,.9) 0%, rgba(34,34,35,.7) 42%, rgba(34,34,35,0) 100%); }
+
+/* logo sempre branca */
+.arte .logo { position:absolute; left:64px; top:60px; height:64px; max-width:300px; object-fit:contain; display:block; filter:brightness(0) invert(1); }
+.arte .logo[src*="urban-imoveis"] { height:88px; }
+
+.arte .rodape { position:absolute; left:64px; right:64px; bottom:60px; }
+.arte .chamada, .arte .ficha { font-size:34px; line-height:1.3; }
+.arte .bairro, .arte .preco { font-family:'Urbanist',sans-serif; font-weight:600; letter-spacing:-.035em; line-height:1; white-space:nowrap; }
+.arte .bairro { font-size:124px; margin-top:10px; width:max-content; }
+.arte .fio { height:2px; background:rgba(255,255,255,.4); margin:34px 0 30px; }
+.arte .linha { display:flex; justify-content:space-between; align-items:flex-end; }
+.arte .preco { font-size:66px; }
+.arte .preco small { font-size:.42em; font-weight:500; letter-spacing:-.01em; }
+.arte .ficha { display:flex; align-items:center; white-space:nowrap; }
+.arte .ficha span[hidden] { display:none; }
+.arte .ficha span:not([hidden]) ~ span:not([hidden])::before { content:''; display:inline-block; width:2px; height:.85em; margin:0 22px; background:currentColor; opacity:.35; vertical-align:-.1em; }
+.arte .codigo { font-size:26px; line-height:1.3; margin-top:26px; opacity:.85; white-space:nowrap; }

@@ -124,12 +124,18 @@ async function screenshotHtmlOnce(html: string, opts: ScreenshotOptions): Promis
       void req.abort();
     });
 
+    // 'load' espera a foto (data URI) decodificar; requisições externas já são abortadas.
     await page.setContent(html, {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'load',
       timeout: 15_000,
     });
-    // Fonte do sistema (Montserrat pode não carregar — fallback sans-serif ok)
-    await page.evaluate(() => new Promise<void>((r) => setTimeout(r, 50)));
+    // Templates que ajustam layout via JS (ex.: bairro em uma linha) sinalizam
+    // html[data-pronto="1"] quando terminam; os demais só ganham uma folga curta.
+    if (html.includes('dataset.pronto')) {
+      await page.waitForSelector('html[data-pronto="1"]', { timeout: 10_000 });
+    } else {
+      await page.evaluate(() => new Promise<void>((r) => setTimeout(r, 50)));
+    }
 
     const buf = await page.screenshot({
       type: 'jpeg',

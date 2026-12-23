@@ -84,7 +84,7 @@ async function main(): Promise<void> {
   startHttpServer(port);
 
   if (preview) {
-    watchPreviewTemplate('imovel-estatico-03');
+    watchPreviewTemplate('ct02-rodape-editorial');
     console.log('[boot] Preview: sem cron, sem FTPS, sem escrita no Turso.');
     return;
   }

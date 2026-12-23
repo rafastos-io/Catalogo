@@ -2,7 +2,7 @@
  * Preview local da capa com hot-reload.
  *
  *   npm run capas:preview
- *   npm run capas:preview -- --codigo=AP7826 --template=imovel-estatico-03 --formato=1080x1080
+ *   npm run capas:preview -- --codigo=AP7826 --template=ct02-rodape-editorial --formato=1080x1080
  *
  * Abre http://localhost:3939 — edite templates/.../html.html e salve; o browser recarrega.
  */
@@ -40,7 +40,7 @@ function parseArgs() {
   };
   return {
     codigo: get('codigo', 'AP0221'),
-    template: get('template', 'imovel-estatico-03'),
+    template: get('template', 'ct02-rodape-editorial'),
     formato: get('formato', '1080x1080'),
   };
 }

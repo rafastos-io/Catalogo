@@ -2,7 +2,7 @@
  * scripts/gerar-capas-imoveis.ts
  *
  * Gera capas (JPG 1080x1080 q85) para os imóveis do catálogo usando o template
- * imovel-estatico-03. Sobe os JPGs via SFTP para a Hostinger e registra em
+ * ct02-rodape-editorial. Sobe os JPGs (Hostinger ou R2, conforme STORAGE_BACKEND) e registra em
  * capas_imoveis (Turso) para controle incremental.
  *
  * Uso:
@@ -38,7 +38,7 @@ async function main() {
   const concurrency = parseNum('concurrency', 10);
   const force = parseBool('force');
   const formato = parseArg('formato') ?? '1080x1080';
-  const templateSlug = parseArg('template') ?? 'imovel-estatico-03';
+  const templateSlug = parseArg('template') ?? 'ct02-rodape-editorial';
 
   console.log('[capas] Iniciando geração de capas...');
   console.log(`[capas] Template: ${templateSlug} | Formato: ${formato} | Concurrency: ${concurrency}`);

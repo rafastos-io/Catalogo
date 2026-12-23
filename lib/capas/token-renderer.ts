@@ -1,5 +1,5 @@
 // Port do lib/art/tokenRenderer.ts (MarketCenter) — subset imóvel.
-// Substitui tokens {{...}} no HTML do template imovel-estatico-03.
+// Substitui tokens {{...}} no HTML dos templates de capa (ct02-rodape-editorial).
 
 import { request as httpsRequest } from 'https';
 import { request as httpRequest } from 'http';
@@ -220,6 +220,7 @@ export function buildTokenMap(
     valor_aluguel: formatBRL(im.valor_aluguel),
     valor,
     sufixo_valor: sufixoValor,
+    negocio: ehVenda ? 'à venda' : ehAluguel ? 'para alugar' : '',
     finalidade: im.finalidade ?? '',
     subtipo: im.subtipo_imovel ?? '',
     foto_url: fotoUrl,

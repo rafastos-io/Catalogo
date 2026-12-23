@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>CT-02 Rodapé editorial</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="arte">
+  <img class="foto" src="{{foto_url}}" alt="">
+  <div class="veu-topo"></div>
+  <div class="veu-base"></div>
+  <img class="logo" src="{{logo_url}}" alt="">
+  <div class="rodape">
+    <div class="chamada">{{tipo}} {{negocio}}</div>
+    <div class="bairro">{{bairro}}</div>
+    <div class="fio"></div>
+    <div class="linha">
+      <div class="preco">{{valor}}<small>{{sufixo_valor}}</small></div>
+      <div class="ficha">
+        <span data-valor="{{area_util}}" data-um="m²" data-varios="m²"></span>
+        <span data-valor="{{quartos}}" data-um="quarto" data-varios="quartos"></span>
+        <span data-valor="{{vagas}}" data-um="vaga" data-varios="vagas"></span>
+      </div>
+    </div>
+    <div class="codigo">{{codigo}} · CRECI {{creci}}</div>
+  </div>
+</div>
+<script>
+/* Monta a ficha (esconde zero/vazio, singular em 1) e mantém o bairro em UMA linha.
+   Bairro: tenta o nome completo; se só couber abaixo de 76px, tira o "(...)" final,
+   depois abrevia (Cond., Res., Conj., Jd. ...), depois usa só o trecho antes de " - ". */
+(function () {
+  document.querySelectorAll('.ficha span').forEach(function (e) {
+    var n = parseInt(e.dataset.valor, 10);
+    if (!n) { e.hidden = true; return; }
+    e.textContent = String(n).replace(/\B(?=(\d{3})+$)/g, '.') + ' ' + (n > 1 ? e.dataset.varios : e.dataset.um);
+  });
+  var ABREV = [[/\bCondom[ií]nio\b/g, 'Cond.'], [/\bResidencial\b/g, 'Res.'], [/\bConjunto\b/g, 'Conj.'], [/\bJardim\b/g, 'Jd.'],
+               [/\bNossa Senhora\b/g, 'N. Sra.'], [/\bDoutor\b/g, 'Dr.'], [/\bProfessor\b/g, 'Prof.'], [/\bEngenheiro\b/g, 'Eng.']];
+  function abreviar(s) { ABREV.forEach(function (a) { s = s.replace(a[0], a[1]); }); return s; }
+  function semParenteses(s) { return s.replace(/\s*\([^)]*\)\s*$/, '').trim(); }
+  function antesDoTraco(s) { return s.split(' - ')[0].trim(); }
+  function ajustar() {
+    var b = document.querySelector('.bairro'), max = 952, BASE = 124, MIN = 76;
+    var orig = b.textContent.trim();
+    var c3 = abreviar(semParenteses(orig));
+    var cands = [orig, semParenteses(orig), c3, antesDoTraco(c3)];
+    var escolhido = orig, tam = BASE;
+    for (var i = 0; i < cands.length; i++) {
+      b.textContent = cands[i]; b.style.fontSize = BASE + 'px';
+      var t = b.offsetWidth > max ? Math.floor(BASE * max / b.offsetWidth) : BASE;
+      escolhido = cands[i]; tam = t;
+      if (t >= MIN) break;
+    }
+    b.textContent = escolhido; b.style.fontSize = tam + 'px';
+    document.documentElement.dataset.pronto = '1';
+  }
+  document.fonts.ready.then(ajustar, ajustar);
+})();
+</script>
+</body>
+</html>
