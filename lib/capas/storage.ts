@@ -10,6 +10,12 @@ import { Client } from 'basic-ftp';
 import { Readable } from 'stream';
 import { request } from 'https';
 import { dirname, posixJoin, normalizeRemotePath } from './path-utils.js';
+import * as r2 from './r2-worker-storage.js';
+
+/** STORAGE_BACKEND=r2 → Cloudflare R2 via Worker; padrão = FTPS Hostinger. */
+export function usaR2(): boolean {
+  return (process.env.STORAGE_BACKEND ?? '').trim().toLowerCase() === 'r2';
+}
 
 export interface StorageConfig {
   sftpHost: string;
@@ -170,6 +176,7 @@ function publicRelativePath(key: string): string {
 }
 
 export function publicUrlFor(key: string): string {
+  if (usaR2()) return r2.publicUrlFor(key);
   const cfg = getConfigFromEnv();
   const base = cfg.publicUrl.replace(/\/$/, '');
   return `${base}/${publicRelativePath(key)}`;
@@ -194,6 +201,7 @@ async function mkdirp(absPath: string): Promise<void> {
 }
 
 export async function uploadBuffer(key: string, buf: Buffer, _contentType = 'image/jpeg'): Promise<string> {
+  if (usaR2()) return r2.uploadBuffer(key, buf, _contentType);
   const absPath = remoteAbsPath(key);
   const parent = dirname(`/${absPath}`);
   if (parent && parent !== '/') await mkdirp(absPath);
@@ -208,6 +216,7 @@ export async function uploadPng(key: string, buf: Buffer, contentType = 'image/j
 }
 
 export async function objectExists(key: string): Promise<boolean> {
+  if (usaR2()) return r2.objectExists(key);
   const url = publicUrlFor(key);
   return new Promise<boolean>((resolve) => {
     const req = request(url, { method: 'HEAD', timeout: 10_000 }, (res) => {
@@ -228,6 +237,7 @@ export async function objectExists(key: string): Promise<boolean> {
 }
 
 export async function deleteObject(key: string): Promise<void> {
+  if (usaR2()) return r2.deleteObject(key);
   const absPath = remoteAbsPath(key);
   await withClientRetry(async (c) => {
     try {
@@ -241,6 +251,7 @@ export async function deleteObject(key: string): Promise<void> {
 }
 
 export async function listAllKeys(): Promise<string[]> {
+  if (usaR2()) return r2.listAllKeys();
   const items = await withClientRetry(async (c) => c.list('/'));
   const keys: string[] = [];
   for (const item of items) {

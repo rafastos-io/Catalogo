@@ -15,7 +15,10 @@ export function feedOutDir(): string {
 
 export function capasConcurrency(): number {
   const n = Number(process.env.CAPAS_CONCURRENCY);
-  // Default 1: Hostinger SFTP não aguenta uploads paralelos (handshake/auth ban).
+  // Hostinger (FTPS): 1 conexão, default 1, máx. 2.
+  // R2 (Worker): uploads em paralelo; o teto passa a ser a memória do Chromium na VPS.
+  const r2 = (process.env.STORAGE_BACKEND ?? '').trim().toLowerCase() === 'r2';
+  if (r2) return Number.isFinite(n) && n > 0 ? Math.min(n, 4) : 2;
   return Number.isFinite(n) && n > 0 ? Math.min(n, 2) : 1;
 }
 

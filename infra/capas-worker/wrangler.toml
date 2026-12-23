@@ -1,0 +1,12 @@
+# Worker que serve e recebe as capas (bucket R2 capas-urban).
+#   npx wrangler r2 bucket create capas-urban
+#   npx wrangler deploy                       (nesta pasta)
+#   npx wrangler secret put UPLOAD_TOKEN      (mesmo valor de R2_UPLOAD_TOKEN no Coolify)
+name = "capas-urban"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "CAPAS"
+bucket_name = "capas-urban"
