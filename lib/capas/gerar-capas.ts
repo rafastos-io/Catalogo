@@ -80,7 +80,7 @@ export async function gerarCapasImoveis(opts: GerarCapasOptions = {}): Promise<G
   let cursor = '';
   while (true) {
     const rs = await turso.execute({
-      sql: `SELECT ${COLS_IMOVEL} FROM imoveis WHERE status_anuncio = 'Ativo' AND codigo > ? ORDER BY codigo LIMIT 1000`,
+      sql: `SELECT ${COLS_IMOVEL} FROM imoveis WHERE status_anuncio = 'Ativo' AND COALESCE(foto_principal_url, '') <> '' AND codigo > ? ORDER BY codigo LIMIT 1000`,
       args: [cursor],
     });
     if (rs.rows.length === 0) break;
@@ -227,6 +227,7 @@ export async function gerarCapasImoveis(opts: GerarCapasOptions = {}): Promise<G
   }
 
   const status = new Map<number, 'ok' | 'error'>();
+  const chavesAntigas: string[] = [];
   const sampleErrors: string[] = [];
   let consecutiveSftpFails = 0;
   const SFTP_FAIL_FAST = 5;
@@ -251,17 +252,13 @@ export async function gerarCapasImoveis(opts: GerarCapasOptions = {}): Promise<G
       sql: `INSERT INTO capas_imoveis (codigo, capa_url, ultima_atualizacao_gerada, content_hash, gerado_em) VALUES (?, ?, ?, ?, ?) ON CONFLICT(codigo) DO UPDATE SET capa_url=excluded.capa_url, ultima_atualizacao_gerada=excluded.ultima_atualizacao_gerada, content_hash=excluded.content_hash, gerado_em=excluded.gerado_em`,
       args: [im.codigo.toUpperCase(), capaUrl, im.ultima_atualizacao ?? null, currentHash, new Date().toISOString()],
     });
-    // Deleta a versao antiga da capa (se houver) pra nao acumular orfaos no storage
+    // A versao antiga da capa so e apagada no FIM da etapa: o feed no ar ainda
+    // aponta para ela ate ser regerado (logo depois das capas). Apagar aqui
+    // deixava imagem quebrada no catalogo durante regeracoes longas.
     const existing = capasMap.get(im.codigo.toUpperCase());
     if (existing) {
       const oldKey = capaKey(im.codigo, existing.contentHash);
-      if (oldKey !== key) {
-        try {
-          await deleteObject(oldKey);
-        } catch {
-          // best-effort: nao falha o processo se o delete da versao antiga errar
-        }
-      }
+      if (oldKey !== key) chavesAntigas.push(oldKey);
     }
   };
 
@@ -391,6 +388,16 @@ export async function gerarCapasImoveis(opts: GerarCapasOptions = {}): Promise<G
 
   // Skips = tudo que não foi renderizado agora nem deu erro (já estava no ar).
   const skippados = imoveis.length - gerados - erros;
+
+  // Remove as versoes antigas das capas regeradas (best-effort; orfaos que
+  // sobrarem saem com `npm run storage:limpar-orfaos`).
+  if (chavesAntigas.length > 0) {
+    let apagadas = 0;
+    for (const k of chavesAntigas) {
+      try { await deleteObject(k); apagadas++; } catch { /* best-effort */ }
+    }
+    console.info(`[capas] Versoes antigas removidas: ${apagadas}/${chavesAntigas.length}`);
+  }
 
   // Cleanup (defensivo — nunca deixa exception escapar e derrubar o processo)
   try { await closeBrowser(); } catch {}

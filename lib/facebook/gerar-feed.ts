@@ -349,7 +349,7 @@ export async function gerarFeedFacebook(opts: FeedOptions): Promise<FeedResult> 
   let cursor = '';
   while (true) {
     const rs = await client.execute({
-      sql: `SELECT ${COLS} FROM imoveis WHERE status_anuncio = 'Ativo' AND codigo > ? ORDER BY codigo LIMIT ?`,
+      sql: `SELECT ${COLS} FROM imoveis WHERE status_anuncio = 'Ativo' AND COALESCE(foto_principal_url, '') <> '' AND codigo > ? ORDER BY codigo LIMIT ?`,
       args: [cursor, PAGE],
     });
     if (rs.rows.length === 0) break;

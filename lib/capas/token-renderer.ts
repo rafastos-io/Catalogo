@@ -100,6 +100,18 @@ function coalesce<T>(...vals: Array<T | null | undefined>): T | null {
   return null;
 }
 
+/** Área arredondada para inteiro; 0/ausente → null. */
+function areaInteira(v: number | null | undefined): number | null {
+  if (v == null || !Number.isFinite(Number(v))) return null;
+  const n = Math.round(Number(v));
+  return n > 0 ? n : null;
+}
+
+/** Quantidade para a arte: 0 ou ausente → '' (item escondido). */
+function contagem(v: number | null | undefined): string {
+  return v != null && Number(v) > 0 ? String(v) : '';
+}
+
 // ── Ficha adaptativa ─────────────────────────────────────────────────────────
 
 /**
@@ -110,7 +122,8 @@ function coalesce<T>(...vals: Array<T | null | undefined>): T | null {
  */
 function buildFicha(im: ImovelDados): string {
   const parts: string[] = [];
-  if (im.area_util != null && im.area_util > 0) parts.push(`${im.area_util} m²`);
+  const area = areaInteira(im.area_util);
+  if (area) parts.push(`${area} m²`);
 
   const ehComercial = containsCI(im.finalidade, 'comercial') ||
                       containsCI(im.finalidade, 'corporativa') ||
@@ -161,8 +174,9 @@ export function buildTokenMap(
   // tipo: tipo_imovel ou subtipo
   const tipo = coalesce(im.tipo_imovel, im.subtipo_imovel) ?? '';
 
-  // area_util com sufixo m²
-  const areaUtil = im.area_util != null ? `${im.area_util} m²` : '';
+  // area_util arredondada com sufixo m² (vazio esconde o item na arte)
+  const area = areaInteira(im.area_util);
+  const areaUtil = area ? `${area} m²` : '';
 
   return {
     // Marca
@@ -190,10 +204,14 @@ export function buildTokenMap(
     tipo,
     bairro: im.bairro ?? '',
     cidade: im.cidade ?? '',
-    quartos: im.quartos != null ? String(im.quartos) : '',
-    suites: im.suites != null ? String(im.suites) : '',
-    banheiros: im.banheiros != null ? String(im.banheiros) : '',
-    vagas: im.vagas != null ? String(im.vagas) : '',
+    // Zero ou ausente → vazio (a arte esconde o item); rótulo no singular quando 1.
+    quartos: contagem(im.quartos),
+    suites: contagem(im.suites),
+    banheiros: contagem(im.banheiros),
+    vagas: contagem(im.vagas),
+    rotulo_quartos: im.quartos === 1 ? 'quarto' : 'quartos',
+    rotulo_suites: im.suites === 1 ? 'suíte' : 'suítes',
+    rotulo_vagas: im.vagas === 1 ? 'vaga' : 'vagas',
     salas: '',
     total_andares: '',
     area_util: areaUtil,
